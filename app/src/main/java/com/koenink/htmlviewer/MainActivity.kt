@@ -221,8 +221,10 @@ class MainActivity : Activity() {
         )
         val pm = PopupMenu(this, anchor)
         items.forEachIndexed { i, item -> pm.menu.add(0, i, i, item.first) }
+        pm.menu.add(0, items.size, items.size, "gitUploader")
         pm.setOnMenuItemClickListener { mi ->
-            callEditor(items[mi.itemId].second)
+            if (mi.itemId == items.size) startActivity(Intent(this, GitUploaderActivity::class.java))
+            else callEditor(items[mi.itemId].second)
             true
         }
         pm.show()

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gitUploader</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2333; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --green:#238636; --green2:#2ea043;
+    --blue:#58a6ff; --red:#f85149; --yellow:#d29922;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding:24px 16px 64px}
+  .wrap{max-width:860px; margin:0 auto}
+  header{margin-bottom:20px}
+  header h1{font-size:22px; display:flex; align-items:center; gap:10px}
+  header h1 .dot{width:12px; height:12px; border-radius:50%; background:var(--green2); box-shadow:0 0 10px var(--green2)}
+  header p{color:var(--muted); margin-top:4px}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin-bottom:16px}
+  .card h2{font-size:15px; margin-bottom:12px; color:var(--blue); text-transform:uppercase; letter-spacing:.06em}
+  label{display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; font-weight:600}
+  input[type=text],input[type=password]{width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:9px 11px; font-size:14px; outline:none}
+  input[type=text]:focus,input[type=password]:focus{border-color:var(--blue)}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .row>div{flex:1; min-width:180px}
+  .check{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted)}
+  .check input{accent-color:var(--green2)}
+  .btn{display:inline-flex; align-items:center; gap:8px; background:var(--green); color:#fff; border:1px solid rgba(255,255,255,.15); border-radius:6px; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer}
+  .btn:hover{background:var(--green2)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.ghost{background:transparent; border:1px solid var(--border); color:var(--text); font-weight:400}
+  .btn.ghost:hover{border-color:var(--blue); color:var(--blue); background:transparent}
+  .btn.danger{background:transparent; border:1px solid var(--border); color:var(--red); font-weight:400}
+  .btn.danger:hover{border-color:var(--red)}
+  .btn.small{padding:6px 12px; font-size:13px}
+  .hint{font-size:12px; color:var(--muted); margin-top:8px}
+  .hint code{background:var(--card2); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px}
+  #drop{border:2px dashed var(--border); border-radius:10px; padding:28px 16px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s}
+  #drop:hover,#drop.over{border-color:var(--green2); color:var(--text); background:var(--card2)}
+  #drop strong{color:var(--blue)}
+  #fileBox{max-height:300px; overflow:auto; margin-top:12px; display:none}
+  .frow{display:flex; gap:8px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--border)}
+  .frow input[type=text]{flex:1; background:var(--card2); border:1px solid var(--border); color:var(--text); border-radius:5px; padding:6px 9px; font-size:13px; font-family:ui-monospace,Menlo,monospace}
+  .frow input[type=checkbox]{flex:none; width:16px; height:16px; accent-color:var(--green2); cursor:pointer}
+  .frow.off input[type=text], .frow.off .fsize{opacity:.45}
+  .fsize{color:var(--muted); font-size:12px; white-space:nowrap; min-width:64px; text-align:right}
+  .fx{background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:0 4px}
+  .fx:hover{color:var(--red)}
+  #log,#log2{display:none; background:#0a0d12; border:1px solid var(--border); border-radius:8px; padding:12px; margin-top:14px; max-height:260px; overflow:auto; font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; word-break:break-all; color:#9fe8a9}
+  #log .err,#log2 .err{color:var(--red)} #log .dim,#log2 .dim{color:var(--muted)} #log .ok,#log2 .ok{color:var(--green2); font-weight:700}
+  #repoInfo{display:none; margin-top:12px; background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; font-size:13px}
+  #repoInfo b{color:var(--green2)}
+  .actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap}
+  footer{margin-top:28px; color:var(--muted); font-size:12px; line-height:1.7}
+  footer b{color:var(--text)}
+  textarea{width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:9px 11px; font:inherit; resize:vertical}
+  select{width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:9px 11px; font-size:14px}
+  #repo{cursor:pointer}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:12px; z-index:50}
+  .modal.on{display:flex}
+  .panel{background:var(--card); border:1px solid var(--border); border-radius:12px; width:100%; max-width:560px; max-height:88vh; display:flex; flex-direction:column; padding:16px}
+  .panel h3{font-size:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center}
+  .plist{overflow:auto; margin:10px 0; border:1px solid var(--border); border-radius:8px; min-height:80px; flex:1}
+  .pitem{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; word-break:break-all}
+  .pitem:hover{background:var(--card2)}
+  .pitem small{color:var(--muted)}
+  .badge{font-size:11px; border:1px solid var(--border); border-radius:10px; padding:0 7px; color:var(--muted); white-space:nowrap}
+  .pempty{padding:16px; color:var(--muted); text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span> gitUploader</h1>
+    <p>Commit file / folder / isi .zip langsung ke GitHub dari browser. Token hanya tersimpan di perangkatmu.</p>
+  </header>
+
+  <!-- ================= KONEKSI ================= -->
+  <section class="card">
+    <h2>1 · Koneksi GitHub</h2>
+
+    <label>Personal Access Token</label>
+    <div style="display:flex; gap:8px">
+      <input type="password" id="token" placeholder="ghp_... / github_pat_..." autocomplete="off">
+      <button class="btn ghost small" id="eyeBtn" title="Tampil/sembunyikan">👁</button>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="saveToken">
+      <span>Ingat token di browser ini (localStorage) — jangan dicentang di komputer publik</span>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Repository</label>
+        <div style="display:flex; gap:8px">
+          <input type="text" id="repo" readonly placeholder="Ketuk untuk pilih repo…">
+          <button class="btn ghost small" id="btnRepo">📦 Pilih</button>
+        </div>
+      </div>
+      <div style="max-width:180px">
+        <label>Branch</label>
+        <input type="text" id="branch" placeholder="main">
+      </div>
+    </div>
+
+    <div class="check">
+      <input type="checkbox" id="createRepo">
+      <span>Buat repo baru bila belum ada (private)</span>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="publicRepo">
+      <span>Jadikan repo baru public</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="checkBtn">🔌 Cek koneksi</button>
+    </div>
+    <div id="repoInfo"></div>
+    <p class="hint">
+      Token classic: scope <code>repo</code> &nbsp;·&nbsp; Token fine-grained: izin <code>Contents: Read and write</code>.
+      Buat di <code>github.com/settings/tokens</code>. Semua permintaan langsung ke <code>api.github.com</code> — tidak melewati server pihak ketiga.
+    </p>
+  </section>
+
+  <!-- ================= FILE ================= -->
+  <section class="card">
+    <h2>2 · Pilih File / ZIP (semua format)</h2>
+
+    <div id="drop">
+      <strong>Tarik &amp; lepas file / .zip di sini</strong><br>
+      atau gunakan tombol di bawah — isi .zip otomatis diekstrak
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnPickFile">📄 Pilih File</button>
+      <button class="btn ghost" id="btnPickZip">🗜️ Pilih ZIP</button>
+      <button class="btn ghost small" id="btnAll">✓ Semua</button>
+      <button class="btn ghost small" id="btnNone">✗ Tidak ada</button>
+      <button class="btn danger small" id="btnClear">✕ Kosongkan daftar</button>
+    </div>
+    <input type="file" id="fileInput" multiple hidden>
+    <input type="file" id="zipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+    <div class="check">
+      <input type="checkbox" id="autoExtract" checked>
+      <span>Ekstrak isi .zip otomatis — struktur folder di dalam ZIP menjadi path file (folder .git/ & file .git* otomatis tidak dicentang)</span>
+    </div>
+
+    <label>Folder pembungkus ZIP</label>
+    <select id="stripLevel">
+      <option value="0">Biarkan apa adanya</option>
+      <option value="1">Naik 1 tingkat (buang 1 folder pembungkus)</option>
+      <option value="2">Naik 2 tingkat (buang 2 folder pembungkus)</option>
+      <option value="auto">Otomatis (buang semua pembungkus)</option>
+    </select>
+    <p class="hint" id="stripInfo"></p>
+
+    <div id="fileBox"></div>
+    <p class="hint" id="fileCount"></p>
+
+    <label>Folder tujuan di repo (opsional)</label>
+    <input type="text" id="prefix" placeholder="contoh: docs/ — semua file (termasuk hasil ekstrak ZIP) masuk ke sini; kosongkan untuk root">
+
+    <label>Pesan commit</label>
+    <input type="text" id="msg" placeholder="Judul singkat (kosongkan = dibuat otomatis)" list="msgHist" autocomplete="off">
+    <datalist id="msgHist"></datalist>
+    <label>Deskripsi commit (opsional)</label>
+    <textarea id="desc" rows="3" placeholder="Apa yang berubah dan kenapa"></textarea>
+
+    <div class="actions">
+      <button class="btn" id="commitBtn">🚀 Commit ke GitHub</button>
+    </div>
+
+    <pre id="log"></pre>
+  </section>
+
+  <!-- ================= KELOLA REPO ================= -->
+  <section class="card">
+    <h2>3 · Hapus isi repo</h2>
+    <div class="actions" style="margin-top:0">
+      <button class="btn ghost" id="btnLoadTree">📂 Muat isi repo</button>
+      <button class="btn ghost small" id="rAll">✓ Semua tampil</button>
+      <button class="btn ghost small" id="rNone">✗ Tidak ada</button>
+    </div>
+    <input type="text" id="rFilter" placeholder="Filter path, mis. docs/ atau .png" style="margin-top:10px">
+    <div id="rBox" style="max-height:300px; overflow:auto; margin-top:10px; display:none"></div>
+    <p class="hint" id="rCount"></p>
+    <label>Pesan commit penghapusan (opsional)</label>
+    <input type="text" id="delMsg" list="msgHist" autocomplete="off" placeholder="Kosongkan = dibuat otomatis">
+    <div class="actions">
+      <button class="btn danger" id="btnDelSel">🗑 Hapus file terpilih</button>
+      <button class="btn danger" id="btnDelAll">💣 Hapus SELURUH isi repo</button>
+    </div>
+    <p class="hint">Hapus = 1 commit di branch aktif; riwayat git tetap ada (bisa dipulihkan dengan revert). Tips: ketik nama folder di filter → ✓ Semua tampil → hapus, untuk membuang satu folder.</p>
+    <pre id="log2"></pre>
+  </section>
+
+  <footer>
+    <b>Cara kerja:</b> setiap commit = <i>blob</i> per file → <i>tree</i> → <i>commit</i> → update <i>branch ref</i>, jadi N file menjadi <b>satu commit</b> rapi.
+    File .zip diekstrak sepenuhnya di browser (tanpa server perantara); folder mengikuti struktur ZIP — mis. <code>proyek/docs/01-produk.md</code> otomatis membuat folder <code>proyek/docs/</code> di repo.
+    Sebelum commit, centang/hilangkan centang per file lewat kotak centang di tiap baris — folder <code>.git/</code> dan file berawalan <code>.git</code> (mis. <code>.gitignore</code>) dari ZIP otomatis <b>tidak dicentang</b>.
+    Digunakan berulang: token (opsional), repo, branch, folder tujuan, dan pesan commit tersimpan otomatis di browser ini.
+    Batas: ≤ 100 MB per file (blob API); file sangat besar lebih lambat karena di-encode base64 di browser.
+  </footer>
+</div>
+
+<div class="modal" id="mRepo"><div class="panel">
+  <h3>Pilih Repository <button class="fx" id="mRepoX">✕</button></h3>
+  <input type="text" id="mSearch" placeholder="Cari repo…" autocomplete="off">
+  <div class="plist" id="mList"></div>
+  <label>Atau ketik manual (username/repo atau URL)</label>
+  <div style="display:flex; gap:8px"><input type="text" id="mManual" placeholder="username/nama-repo"><button class="btn small" id="mUse">Pakai</button></div>
+</div></div>
+<div class="modal" id="mConf"><div class="panel">
+  <h3 id="cfTitle"></h3>
+  <div id="cfBody" style="font-size:13px; overflow:auto"></div>
+  <div id="cfWrap" style="display:none"><label id="cfLbl"></label><input type="text" id="cfInput" autocomplete="off"></div>
+  <div class="actions"><button class="btn danger" id="cfOk">Hapus</button><button class="btn ghost" id="cfNo">Batal</button></div>
+</div></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fileInput = $("fileInput"), zipInput = $("zipInput"), drop = $("drop");
+const SETTINGS_KEY = "gituploader", OLD_KEY = "wiklan_gh_uploader", HIST_KEY = "gituploader_msgs";
+let files = []; // {file: File, path: string}
+
+/* ---------- util UI ---------- */
+function log(msg, cls, id){
+  const el = $(id || "log");
+  el.style.display = "block";
+  const span = document.createElement("span");
+  if(cls) span.className = cls;
+  span.textContent = msg;
+  el.append(span, "\n");
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog(id){ const el=$(id||"log"); el.innerHTML=""; el.style.display="none"; }
+function fmtSize(b){
+  if(b < 1024) return b + " B";
+  if(b < 1048576) return (b/1024).toFixed(1) + " KB";
+  if(b < 1073741824) return (b/1048576).toFixed(1) + " MB";
+  return (b/1073741824).toFixed(2) + " GB";
+}
+function toggleEye(){
+  const t = $("token");
+  t.type = t.type === "password" ? "text" : "password";
+}
+function setBusy(b){
+  $("commitBtn").disabled = b;
+  $("checkBtn").disabled = b;
+  $("commitBtn").textContent = b ? "⏳ Memproses…" : "🚀 Commit ke GitHub";
+}
+function saveSettings(){
+  const s = {
+    token: $("saveToken").checked ? $("token").value.trim() : "",
+    saveToken: $("saveToken").checked,
+    repo: $("repo").value.trim(),
+    branch: $("branch").value.trim(),
+    prefix: $("prefix").value.trim(),
+    publicRepo: $("publicRepo").checked,
+    createRepo: $("createRepo").checked,
+    autoExtract: $("autoExtract").checked,
+    stripLevel: $("stripLevel").value
+  };
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); localStorage.removeItem(OLD_KEY); }catch(e){}
+}
+function loadSettings(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || localStorage.getItem(OLD_KEY) || "{}");
+    if(s.token) $("token").value = s.token;
+    if(s.saveToken) $("saveToken").checked = true;
+    if(s.repo) $("repo").value = s.repo;
+    if(s.branch) $("branch").value = s.branch;
+    if(s.prefix) $("prefix").value = s.prefix;
+    if(s.publicRepo) $("publicRepo").checked = true;
+    if(s.createRepo) $("createRepo").checked = true;
+    if(s.autoExtract === false) $("autoExtract").checked = false;
+    if(s.stripLevel) $("stripLevel").value = s.stripLevel;
+  }catch(e){}
+}
+
+/* ---------- daftar file ---------- */
+function normalizePath(p){ return p.replace(/\\/g, "/").replace(/^\/+/, ""); }
+function normalizePrefix(p){ p = normalizePath(p); return p && !p.endsWith("/") ? p + "/" : p; }
+
+function addFile(file, relPath){
+  const path = normalizePath(relPath || file.name);
+  files.push({ file, path, enabled: defaultEnabled(path) });
+  renderFiles();
+}
+function renderFiles(){
+  const box = $("fileBox");
+  box.style.display = files.length ? "block" : "none";
+  box.innerHTML = "";
+  files.forEach((f, i) => {
+    const row = document.createElement("div");
+    row.className = "frow" + (f.enabled ? "" : " off");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !!f.enabled; cb.title = "Centang untuk ikut di-commit";
+    cb.onchange = () => { f.enabled = cb.checked; row.classList.toggle("off", !cb.checked); updateCounts(); };
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.value = f.path; inp.spellcheck = false;
+    inp.oninput = () => { f.path = normalizePath(inp.value); f.edited = true; };
+    const sz = document.createElement("span");
+    sz.className = "fsize"; sz.textContent = fmtSize(f.file.size);
+    if(f.file.size > 104857600) sz.style.color = "var(--red)";
+    const del = document.createElement("button");
+    del.className = "fx"; del.textContent = "✕"; del.title = "Hapus";
+    del.onclick = () => { files.splice(files.indexOf(f),1); renderFiles(); };
+    row.append(cb, inp, sz, del);
+    box.appendChild(row);
+  });
+  updateCounts();
+}
+function updateCounts(){
+  const sel = files.filter(f => f.enabled);
+  const total = sel.reduce((a,f)=>a+f.file.size,0);
+  const dirs = new Set();
+  sel.forEach(f => { const i = f.path.lastIndexOf("/"); if(i > 0) dirs.add(f.path.slice(0, i)); });
+  $("fileCount").textContent = files.length
+    ? sel.length + "/" + files.length + " file tercentang · " + dirs.size + " folder · total " + fmtSize(total) + " — path bisa diedit langsung di kolom"
+    : "";
+}
+function clearFiles(){ files = []; Object.keys(zips).forEach(k => delete zips[k]); renderFiles(); stripInfo(); }
+
+async function ingest(items){ // items: {file, path?}
+  for(const it of items){
+    const p = it.path || it.file.name;
+    if(isZipName(p) && $("autoExtract").checked){
+      await handleZipFile(it.file);
+    } else {
+      if(isZipName(p)) log("📦 \"" + p + "\" ditambahkan apa adanya (ekstraksi otomatis nonaktif).", "dim");
+      addFile(it.file, p);
+    }
+  }
+}
+fileInput.onchange = e => { ingest([...e.target.files].map(f => ({file: f}))); e.target.value = ""; };
+zipInput.onchange  = e => { ingest([...e.target.files].map(f => ({file: f}))); e.target.value = ""; };
+
+/* drag & drop (mendukung folder) */
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = async e => {
+  e.preventDefault(); drop.classList.remove("over");
+  const picked = await entriesFromDataTransfer(e.dataTransfer);
+  await ingest(picked);
+};
+async function entriesFromDataTransfer(dt){
+  const out = [];
+  const items = [...dt.items].filter(i => i.kind === "file");
+  async function walk(entry, base){
+    if(entry.isFile){
+      await new Promise(res => entry.file(f => { out.push({file:f, path: base + f.name}); res(); }, res));
+    } else if(entry.isDirectory){
+      const reader = entry.createReader();
+      for(;;){
+        const batch = await new Promise(res => reader.readEntries(res, () => res([])));
+        if(!batch.length) break;
+        for(const child of batch) await walk(child, base + entry.name + "/");
+      }
+    }
+  }
+  const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if(entries.length){
+    for(const en of entries) await walk(en, "");
+  } else {
+    for(const f of dt.files) out.push({file:f, path: f.name});
+  }
+  return out;
+}
+
+/* ---------- ZIP: ekstrak otomatis di browser ---------- */
+function isZipName(n){ return /\.zip$/i.test(n || ""); }
+
+/* aturan default centang: isi folder .git/ & file berawalan .git (mis. .gitignore,
+   .gitattributes, .gitmodules) otomatis TIDAK dicentang — bisa dicentang ulang manual */
+/* ==== RULES-START ==== */
+function defaultEnabled(p){
+  p = String(p || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  if(p.split("/").indexOf(".git") >= 0) return false;   /* di dalam folder .git/ */
+  const base = p.split("/").pop();
+  return base.indexOf(".git") !== 0;                    /* .gitignore, .gitattributes, dst. */
+}
+/* ==== RULES-END ==== */
+
+async function handleZipFile(file){
+  log("🗜️ Mengekstrak \"" + file.name + "\" (" + fmtSize(file.size) + ") …", "dim");
+  try{
+    const buf = await file.arrayBuffer();
+    const res = await zipRead(buf);
+    let offCount = 0;
+    const zid = ++zipSeq, common = commonDepth(res.files.map(e => e.path));
+    zips[zid] = { name: file.name, common, wrap: res.files.length ? res.files[0].path.split("/").slice(0, common).join("/") : "" };
+    res.files.forEach(en => {
+      const fname = (en.path.split("/").pop() || "file");
+      const enOn = defaultEnabled(en.path);
+      if(!enOn) offCount++;
+      const np = normalizePath(en.path);
+      files.push({ file: new File([en.data], fname), path: np, orig: np, zid, edited: false, enabled: enOn });
+    });
+    applyStrip();
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    renderFiles(); stripInfo();
+    log("✅ " + res.files.length + " file dari \"" + file.name + "\" masuk daftar — folder mengikuti path & dibuat otomatis saat commit." +
+      (offCount ? " (" + offCount + " file .git/.git* otomatis TIDAK dicentang)" : ""), "ok");
+    if(res.skipped.length) log("   Dilewati: " + res.skipped.join(", "), "dim");
+  }catch(e){
+    log("❌ Gagal mengekstrak \"" + file.name + "\": " + e.message, "err");
+  }
+}
+
+/* ==== ZIP-ENGINE-START ==== */
+/* Parser ZIP mandiri tanpa library: baca central directory, dekompresi
+   STORE (0) & DEFLATE (8) via DecompressionStream("deflate-raw"),
+   verifikasi CRC32 tiap entri. Mendukung UTF-8 & nama ber-spasi. */
+function crc32(u8){
+  if(!crc32.T){
+    const T = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){
+      let c = n;
+      for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      T[n] = c >>> 0;
+    }
+    crc32.T = T;
+  }
+  let c = 0xFFFFFFFF;
+  for(let i = 0; i < u8.length; i++) c = crc32.T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+async function zipInflateRaw(compU8){
+  if(typeof DecompressionStream === "undefined")
+    throw new Error("browser tidak mendukung DecompressionStream — perbarui Chrome/Edge/Firefox/Safari");
+  const stream = new Blob([compU8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function zipRead(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  const minPos = Math.max(0, u8.length - 22 - 65535);
+  for(let i = u8.length - 22; i >= minPos; i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("bukan ZIP valid (signature EOCD tidak ditemukan)");
+  const total = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  if(total === 0xFFFF || off === 0xFFFFFFFF)
+    throw new Error("ZIP64 (zip sangat besar / >65.535 file) tidak didukung");
+  const outFiles = [], skipped = [];
+  for(let n = 0; n < total; n++){
+    if(off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50)
+      throw new Error("central directory rusak pada entri #" + n);
+    const flags    = dv.getUint16(off + 8,  true);
+    const method   = dv.getUint16(off + 10, true);
+    const crc      = dv.getUint32(off + 16, true);
+    const compSz   = dv.getUint32(off + 20, true);
+    const uncompSz = dv.getUint32(off + 24, true);
+    const nameLen  = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commLen  = dv.getUint16(off + 32, true);
+    const lfhOff   = dv.getUint32(off + 42, true);
+    const name = new TextDecoder("utf-8").decode(u8.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commLen;
+    if(name.endsWith("/")) continue;                 /* entri folder — tak perlu di-commit */
+    const parts = name.split("/");
+    if(flags & 0x0001){ skipped.push(name + " (terenkripsi)"); continue; }
+    if(parts.indexOf("..") >= 0){ skipped.push(name + " (path tidak aman)"); continue; }
+    const base = parts[parts.length - 1];
+    if(base === ".DS_Store" || base === "Thumbs.db" || parts[0] === "__MACOSX"){ skipped.push(name); continue; }
+    if(dv.getUint32(lfhOff, true) !== 0x04034b50)
+      throw new Error("local header rusak untuk: " + name);
+    const dataStart = lfhOff + 30 + dv.getUint16(lfhOff + 26, true) + dv.getUint16(lfhOff + 28, true);
+    const compU8 = u8.subarray(dataStart, dataStart + compSz);
+    let data;
+    if(method === 0)      data = compU8;
+    else if(method === 8){
+      try{ data = await zipInflateRaw(compU8); }
+      catch(e){ throw new Error("data terkompresi rusak (deflate gagal): " + name); }
+    }
+    else throw new Error("metode kompresi #" + method + " tidak didukung: " + name);
+    if(uncompSz && data.length !== uncompSz)
+      throw new Error("ukuran tidak cocok setelah dekompresi: " + name);
+    if(crc && crc32(data) !== crc)
+      throw new Error("CRC32 tidak cocok (data korup): " + name);
+    outFiles.push({ path: name, data });
+  }
+  return { files: outFiles, skipped };
+}
+/* ==== ZIP-ENGINE-END ==== */
+
+/* ---------- GitHub API ---------- */
+function parseRepo(){
+  let v = $("repo").value.trim();
+  if(!v) return null;
+  v = v.replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+       .replace(/\.git$/i, "").replace(/\/+$/, "");
+  const p = v.split("/").filter(Boolean);
+  if(p.length < 2 || !p[0] || !p[1]) return null;
+  return { owner: p[0], repo: p[1] };
+}
+function token(){ return $("token").value.trim(); }
+
+async function gh(path, opts = {}){
+  if(!token()) throw Object.assign(new Error("Token belum diisi."), {status: 0});
+  const res = await fetch("https://api.github.com" + path, {
+    method: opts.method || "GET",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token(),
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.body ? {"Content-Type": "application/json"} : {})
+    },
+    body: opts.body || undefined
+  });
+  if(!res.ok){
+    let detail = res.statusText;
+    try{ const j = await res.json(); if(j.message) detail = j.message; }catch(e){}
+    throw Object.assign(new Error("HTTP " + res.status + " — " + detail), {status: res.status});
+  }
+  if(res.status === 204) return null;
+  return res.json();
+}
+
+/* cek koneksi + deteksi default branch */
+async function checkConnection(){
+  clearLog(); saveSettings();
+  const rp = parseRepo();
+  if(!rp){ log("❌ Format repo salah. Gunakan username/repo atau URL lengkap.", "err"); return; }
+  setBusy(true);
+  try{
+    log("Mengecek " + rp.owner + "/" + rp.repo + " …", "dim");
+    const info = await gh("/repos/" + rp.owner + "/" + rp.repo);
+    if(!$("branch").value.trim()) $("branch").value = info.default_branch || "main";
+    const box = $("repoInfo");
+    box.style.display = "block";
+    box.innerHTML = "✅ <b>" + esc(info.full_name) + "</b> — branch default: <b>" + esc(info.default_branch||"?") +
+      "</b> · " + (info.private ? "private" : "public") +
+      (info.description ? " · " + esc(info.description) : "");
+    log("Koneksi OK.", "ok");
+  }catch(e){
+    $("repoInfo").style.display = "none";
+    log("❌ " + e.message, "err");
+    if(e.status === 404){
+      log($('createRepo').checked
+        ? "   Repo belum ada → akan dibuat saat commit."
+        : "   Repo tidak ditemukan (404). Centang \"Buat repo baru bila belum ada\" bila memang baru.", "dim");
+    }
+    if(e.status === 401) log("   Token tidak valid/kedaluwarsa, atau tidak punya akses ke repo ini.", "dim");
+  }finally{ setBusy(false); }
+}
+
+/* file → base64 (aman untuk biner) */
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const bytes = new Uint8Array(r.result);
+      let bin = ""; const CH = 0x8000;
+      for(let i = 0; i < bytes.length; i += CH){
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+      }
+      resolve(btoa(bin));
+    };
+    r.onerror = () => reject(new Error("Gagal membaca file: " + file.name));
+    r.readAsArrayBuffer(file);
+  });
+}
+
+/* alur commit: blob → tree → commit → update ref (1 commit untuk semua file) */
+async function commitToGithub(){
+  clearLog(); saveSettings();
+  const rp = parseRepo();
+  if(!rp){ log("❌ Isi repository dulu (username/repo).", "err"); return; }
+  if(!files.length){ log("❌ Belum ada file. Pilih/drop file dulu.", "err"); return; }
+  if(!token()){ log("❌ Token belum diisi.", "err"); return; }
+
+  /* hanya file tercentang yang di-commit */
+  const todo = files.filter(f => f.enabled);
+  if(!todo.length){ log("❌ Tidak ada file yang dicentang. Centang file yang mau di-commit (atau tekan \"✓ Semua\").", "err"); return; }
+
+  const gitBad = todo.filter(f => normalizePath(f.path).split("/").indexOf(".git") >= 0);
+  if(gitBad.length){
+    log("❌ File di dalam folder .git/ tidak bisa di-commit lewat API GitHub. Hilangkan centangnya: " +
+      gitBad.slice(0, 3).map(f => f.path).join(", ") + (gitBad.length > 3 ? " …" : ""), "err");
+    return;
+  }
+
+  const tooBig = todo.filter(f => f.file.size > 104857600);
+  if(tooBig.length){
+    log("❌ File melebihi 100 MB (batas API GitHub): " + tooBig.map(f=>f.path).join(", "), "err");
+    return;
+  }
+
+  // baca ulang path dari input (bisa diedit user) + dedupe (hanya file tercentang)
+  const seen = new Set();
+  for(const f of todo){
+    if(!f.path){ log("❌ Ada path kosong di daftar file.", "err"); return; }
+    if(seen.has(f.path)){ log("❌ Path duplikat: " + f.path, "err"); return; }
+    seen.add(f.path);
+  }
+
+  const prefix = normalizePrefix($("prefix").value);
+  const title = $("msg").value.trim(), desc = $("desc").value.trim();
+  const autoTitle = "Upload " + todo.length + " file via gitUploader — " + new Date().toLocaleString("id-ID");
+  const message = (title || autoTitle) + (desc ? "\n\n" + desc : "");
+
+  setBusy(true);
+  try{
+    /* 1 — pastikan repo ada */
+    log("1/6 Cek repo " + rp.owner + "/" + rp.repo + " …", "dim");
+    let repoInfo;
+    try{
+      repoInfo = await gh("/repos/" + rp.owner + "/" + rp.repo);
+    }catch(e){
+      if(e.status === 404 && $("createRepo").checked){
+        log("   Repo belum ada → membuat repo baru (" + ($("publicRepo").checked ? "public" : "private") + ")…", "dim");
+        const me = await gh("/user");
+        repoInfo = await gh(me.login.toLowerCase() === rp.owner.toLowerCase() ? "/user/repos" : "/orgs/" + rp.owner + "/repos", {
+          method: "POST",
+          body: JSON.stringify({ name: rp.repo, description: "Dibuat dengan gitUploader", private: !$("publicRepo").checked, auto_init: true })
+        });
+      } else throw e;
+    }
+    const branch = $("branch").value.trim() || (repoInfo && repoInfo.default_branch) || "main";
+
+    /* 2 — ambil HEAD branch */
+    log("2/6 Ambil HEAD branch \"" + branch + "\" …", "dim");
+    const R = "/repos/" + rp.owner + "/" + rp.repo;
+    let ref;
+    try{
+      ref = await gh(R + "/git/ref/heads/" + refPath(branch));
+    }catch(e){
+      if(e.status !== 404 && e.status !== 409) throw e;
+      const branches = await gh(R + "/branches");
+      if(branches.length) throw new Error("Branch \"" + branch + "\" tidak ditemukan.");
+      log("   Repo masih kosong → membuat commit awal (README.md) …", "dim");
+      const init = await gh(R + "/contents/README.md", { method: "PUT",
+        body: JSON.stringify({ message: "Commit awal", content: btoa("# repo\n") }) });
+      if(branch !== repoInfo.default_branch)
+        await gh(R + "/git/refs", { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + branch, sha: init.commit.sha }) });
+      ref = { object: { sha: init.commit.sha } };
+    }
+    const headSha = ref.object.sha;
+    const headCommit = await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/commits/" + headSha);
+    const baseTree = headCommit.tree.sha;
+
+    /* 3 — blob per file */
+    const old = await gh(R + "/git/trees/" + baseTree + "?recursive=1");
+    const execOld = new Set(old.tree.filter(x => x.mode === "100755").map(x => x.path));
+    const oldPaths = new Set(old.tree.map(x => x.path));
+    const tree = [];
+    for(let i = 0; i < todo.length; i++){
+      const f = todo[i];
+      log("3/6 Blob " + (i+1) + "/" + todo.length + ": " + prefix + f.path + " (" + fmtSize(f.file.size) + ") …", "dim");
+      const b64 = await fileToBase64(f.file);
+      const blob = await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/blobs", {
+        method: "POST",
+        body: JSON.stringify({ content: b64, encoding: "base64" })
+      });
+      const full = prefix + f.path;
+      const exec = execOld.has(full) || (!oldPaths.has(full) && /(^|\/)gradlew$|\.sh$/.test(full));
+      tree.push({ path: full, mode: exec ? "100755" : "100644", type: "blob", sha: blob.sha });
+    }
+
+    /* 4 — tree */
+    log("4/6 Membangun tree (" + tree.length + " entri) …", "dim");
+    const newTree = await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/trees", {
+      method: "POST",
+      body: JSON.stringify({ base_tree: baseTree, tree })
+    });
+
+    /* 5 — commit */
+    log("5/6 Membuat commit …", "dim");
+    const newCommit = await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/commits", {
+      method: "POST",
+      body: JSON.stringify({ message, tree: newTree.sha, parents: [headSha] })
+    });
+
+    /* 6 — update branch */
+    log("6/6 Memindahkan branch \"" + branch + "\" ke commit baru …", "dim");
+    await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/refs/heads/" + refPath(branch), {
+      method: "PATCH",
+      body: JSON.stringify({ sha: newCommit.sha, force: false })
+    });
+
+    log("✅ BERHASIL — " + todo.length + " file dalam 1 commit (" + newCommit.sha.slice(0,7) + ")", "ok");
+    log("🔗 https://github.com/" + rp.owner + "/" + rp.repo + "/commit/" + newCommit.sha, "ok");
+    addHistory(title);
+    $("msg").value = ""; $("desc").value = "";
+    files = files.filter(f => !f.enabled);
+    renderFiles();
+    log("Batch selesai. " + todo.length + " file dikeluarkan dari daftar" +
+      (files.length ? " — " + files.length + " file tak tercentang masih tersisa." : " — daftar kosong, siap untuk upload berikutnya."), "dim");
+  }catch(e){
+    log("❌ " + e.message, "err");
+    if(e.status === 401) log("   Token tidak valid/kedaluwarsa. Classic: scope \"repo\". Fine-grained: Contents: Read and write.", "dim");
+    if(e.status === 403) log("   Akses ditolak — token fine-grained mungkin belum memilih repo ini, atau kuota API habis.", "dim");
+    if(/fast.forward/i.test(e.message)) log("   Branch berubah saat proses (non fast-forward). Tekan Commit lagi — HEAD diambil ulang otomatis.", "dim");
+    if(e.status === 422) log("   GitHub menolak data. Periksa path duplikat / karakter path tidak valid.", "dim");
+  }finally{
+    setBusy(false);
+  }
+}
+
+/* persist sederhana saat mengetik */
+["token","repo","branch","prefix","autoExtract","publicRepo"].forEach(id => {
+  $(id).addEventListener("change", saveSettings);
+});
+$("saveToken").addEventListener("change", saveSettings);
+$("createRepo").addEventListener("change", saveSettings);
+
+/* semua tombol dipasang lewat JS — aman terhadap CSP yang melarang atribut onclick inline */
+$("eyeBtn").addEventListener("click", toggleEye);
+$("checkBtn").addEventListener("click", checkConnection);
+$("commitBtn").addEventListener("click", commitToGithub);
+$("btnPickFile").addEventListener("click", () => fileInput.click());
+$("btnPickZip").addEventListener("click", () => zipInput.click());
+$("btnAll").addEventListener("click", () => { files.forEach(f => f.enabled = !f.path.split("/").includes(".git")); renderFiles(); });
+$("btnNone").addEventListener("click", () => { files.forEach(f => f.enabled = false); renderFiles(); });
+$("btnClear").addEventListener("click", clearFiles);
+
+/* ---------- util tambahan ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const refPath = b => b.split("/").map(encodeURIComponent).join("/");
+const log2 = (m, c) => log(m, c, "log2");
+const openM = id => $(id).classList.add("on"), closeM = id => $(id).classList.remove("on");
+let cancelCf = null;
+
+/* ---------- ZIP: naik folder pembungkus ---------- */
+let zipSeq = 0; const zips = {};
+function commonDepth(paths){
+  if(!paths.length) return 0;
+  const dirs = paths.map(p => p.split("/").slice(0, -1));
+  let n = 0;
+  for(;;){
+    const seg = dirs[0][n];
+    if(seg === undefined || !dirs.every(d => d[n] === seg)) break;
+    n++;
+  }
+  return n;
+}
+function applyStrip(){
+  const lv = $("stripLevel").value;
+  files.forEach(f => {
+    if(f.zid == null || f.edited) return;
+    const z = zips[f.zid];
+    const d = lv === "auto" ? z.common : Math.min(+lv, z.common);
+    f.path = normalizePath(f.orig.split("/").slice(d).join("/"));
+  });
+}
+function stripInfo(){
+  $("stripInfo").textContent = Object.values(zips).filter(z => z.common > 0)
+    .map(z => "📦 " + z.name + " terbungkus folder «" + z.wrap + "/» (" + z.common + " tingkat)").join(" · ");
+}
+$("stripLevel").addEventListener("change", () => { applyStrip(); renderFiles(); stripInfo(); saveSettings(); });
+
+/* ---------- popup pilih repo ---------- */
+let myRepos = null;
+$("token").addEventListener("change", () => { myRepos = null; });
+async function openRepoPopup(){
+  openM("mRepo"); $("mSearch").value = ""; $("mManual").value = $("repo").value;
+  if(myRepos){ renderRepoList(); return; }
+  if(!token()){ $("mList").innerHTML = '<div class="pempty">Isi token dulu untuk memuat daftar repo — atau ketik manual di bawah.</div>'; return; }
+  $("mList").innerHTML = '<div class="pempty">⏳ Memuat repo…</div>';
+  try{
+    let all = [];
+    for(let pg = 1; pg <= 10; pg++){
+      const r = await gh("/user/repos?per_page=100&sort=pushed&page=" + pg);
+      all = all.concat(r); if(r.length < 100) break;
+    }
+    myRepos = all; renderRepoList();
+  }catch(e){ $("mList").innerHTML = '<div class="pempty">❌ ' + esc(e.message) + '</div>'; }
+}
+function renderRepoList(){
+  const q = $("mSearch").value.trim().toLowerCase(), box = $("mList");
+  const list = (myRepos || []).filter(r => r.full_name.toLowerCase().includes(q));
+  box.innerHTML = list.length ? "" : '<div class="pempty">Tidak ada repo cocok.</div>';
+  list.forEach(r => {
+    const d = document.createElement("div"); d.className = "pitem";
+    d.innerHTML = '<span><b>' + esc(r.full_name) + '</b><br><small>' + esc(r.default_branch || "") + ' · ' +
+      (r.pushed_at ? new Date(r.pushed_at).toLocaleDateString("id-ID") : "") + '</small></span><span class="badge">' + (r.private ? "private" : "public") + '</span>';
+    d.onclick = () => setRepo(r.full_name, r.default_branch);
+    box.appendChild(d);
+  });
+}
+function setRepo(v, br){
+  $("repo").value = v; $("branch").value = br || ""; $("repoInfo").style.display = "none";
+  repoFiles = []; renderRepoFiles(); closeM("mRepo"); saveSettings();
+}
+$("repo").addEventListener("click", openRepoPopup);
+$("btnRepo").addEventListener("click", openRepoPopup);
+$("mSearch").addEventListener("input", renderRepoList);
+$("mRepoX").addEventListener("click", () => closeM("mRepo"));
+$("mRepo").addEventListener("click", e => { if(e.target === $("mRepo")) closeM("mRepo"); });
+$("mUse").addEventListener("click", () => {
+  const v = $("mManual").value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+  if(v.split("/").filter(Boolean).length < 2){ $("mManual").focus(); return; }
+  setRepo(v.split("/").slice(0, 2).join("/"), "");
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ if(cancelCf) cancelCf(); else closeM("mRepo"); } });
+
+/* ---------- konfirmasi popup ---------- */
+function askConfirm(title, body, expect){
+  return new Promise(res => {
+    $("cfTitle").textContent = title; $("cfBody").innerHTML = body;
+    $("cfWrap").style.display = expect ? "block" : "none"; $("cfInput").value = "";
+    $("cfLbl").textContent = expect ? 'Ketik "' + expect + '" untuk melanjutkan' : "";
+    const ok = $("cfOk"); ok.disabled = !!expect;
+    $("cfInput").oninput = () => { ok.disabled = $("cfInput").value.trim() !== expect; };
+    const done = v => { closeM("mConf"); ok.onclick = null; $("cfNo").onclick = null; cancelCf = null; res(v); };
+    ok.onclick = () => done(true); $("cfNo").onclick = () => done(false); cancelCf = () => done(false);
+    openM("mConf");
+  });
+}
+
+/* ---------- hapus isi repo ---------- */
+let repoFiles = [], repoTrunc = false;
+function renderRepoFiles(){
+  const box = $("rBox"), q = $("rFilter").value.trim().toLowerCase();
+  const vis = repoFiles.filter(f => f.path.toLowerCase().includes(q));
+  box.style.display = repoFiles.length ? "block" : "none"; box.innerHTML = "";
+  vis.slice(0, 500).forEach(f => {
+    const row = document.createElement("div"); row.className = "frow";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = f.sel;
+    cb.onchange = () => { f.sel = cb.checked; rCounts(); };
+    const t = document.createElement("span"); t.style.cssText = "flex:1; word-break:break-all; font:12px ui-monospace,Menlo,monospace"; t.textContent = f.path;
+    const sz = document.createElement("span"); sz.className = "fsize"; sz.textContent = fmtSize(f.size);
+    row.append(cb, t, sz); box.appendChild(row);
+  });
+  if(vis.length > 500){ const m = document.createElement("div"); m.className = "hint"; m.style.padding = "8px"; m.textContent = "… +" + (vis.length - 500) + " lagi, persempit filter."; box.appendChild(m); }
+  rCounts();
+}
+function rCounts(){
+  const n = repoFiles.filter(f => f.sel).length;
+  $("rCount").textContent = repoFiles.length ? n + " dipilih · " + repoFiles.length + " file di repo" + (repoTrunc ? " (daftar terpotong oleh GitHub)" : "") : "";
+}
+async function headOf(rp){
+  const O = "/repos/" + rp.owner + "/" + rp.repo;
+  const info = await gh(O);
+  const branch = $("branch").value.trim() || info.default_branch || "main";
+  let ref;
+  try{ ref = await gh(O + "/git/ref/heads/" + refPath(branch)); }
+  catch(e){ if(e.status === 404) throw new Error('Branch "' + branch + '" tidak ditemukan atau repo masih kosong.'); throw e; }
+  const c = await gh(O + "/git/commits/" + ref.object.sha);
+  return { branch, headSha: ref.object.sha, treeSha: c.tree.sha };
+}
+async function loadRepoTree(){
+  clearLog("log2");
+  const rp = parseRepo();
+  if(!rp) return log2("❌ Pilih repo dulu.", "err");
+  if(!token()) return log2("❌ Token belum diisi.", "err");
+  $("btnLoadTree").disabled = true;
+  try{
+    log2("Memuat isi repo …", "dim");
+    const h = await headOf(rp);
+    const t = await gh("/repos/" + rp.owner + "/" + rp.repo + "/git/trees/" + h.treeSha + "?recursive=1");
+    repoFiles = t.tree.filter(x => x.type === "blob").map(x => ({ path: x.path, size: x.size || 0, sel: false }));
+    repoTrunc = !!t.truncated;
+    renderRepoFiles();
+    log2("✅ " + repoFiles.length + ' file di branch "' + h.branch + '".', "ok");
+  }catch(e){ log2("❌ " + e.message, "err"); }
+  finally{ $("btnLoadTree").disabled = false; }
+}
+async function deletePaths(paths, message){
+  const rp = parseRepo(), O = "/repos/" + rp.owner + "/" + rp.repo;
+  $("btnDelSel").disabled = $("btnDelAll").disabled = true;
+  try{
+    log2("1/4 Ambil HEAD …", "dim");
+    message = $("delMsg").value.trim() || message;
+    const h = await headOf(rp);
+    log2("2/4 Bangun tree (hapus " + paths.length + " file) …", "dim");
+    const nt = await gh(O + "/git/trees", { method: "POST", body: JSON.stringify({ base_tree: h.treeSha,
+      tree: paths.map(p => ({ path: p, mode: "100644", type: "blob", sha: null })) }) });
+    log2("3/4 Membuat commit …", "dim");
+    const nc = await gh(O + "/git/commits", { method: "POST", body: JSON.stringify({ message, tree: nt.sha, parents: [h.headSha] }) });
+    log2("4/4 Memindahkan branch …", "dim");
+    await gh(O + "/git/refs/heads/" + refPath(h.branch), { method: "PATCH", body: JSON.stringify({ sha: nc.sha, force: false }) });
+    addHistory($("delMsg").value.trim()); $("delMsg").value = "";
+    const gone = new Set(paths); repoFiles = repoFiles.filter(f => !gone.has(f.path)); renderRepoFiles();
+    log2("✅ " + paths.length + " file dihapus (commit " + nc.sha.slice(0, 7) + ")", "ok");
+    log2("🔗 https://github.com/" + rp.owner + "/" + rp.repo + "/commit/" + nc.sha, "ok");
+  }catch(e){
+    log2("❌ " + e.message, "err");
+    if(e.status === 403 || e.status === 422) log2("   Cek: branch diproteksi, atau token tanpa izin Contents: Read and write.", "dim");
+  }finally{ $("btnDelSel").disabled = $("btnDelAll").disabled = false; }
+}
+$("btnLoadTree").addEventListener("click", loadRepoTree);
+$("rFilter").addEventListener("input", renderRepoFiles);
+$("rAll").addEventListener("click", () => { const q = $("rFilter").value.trim().toLowerCase(); repoFiles.forEach(f => { if(f.path.toLowerCase().includes(q)) f.sel = true; }); renderRepoFiles(); });
+$("rNone").addEventListener("click", () => { repoFiles.forEach(f => f.sel = false); renderRepoFiles(); });
+$("btnDelSel").addEventListener("click", async () => {
+  clearLog("log2");
+  const rp = parseRepo(), sel = repoFiles.filter(f => f.sel).map(f => f.path);
+  if(!rp || !token()) return log2("❌ Pilih repo & isi token dulu.", "err");
+  if(!sel.length) return log2("❌ Belum ada file yang dicentang (muat isi repo dulu).", "err");
+  const ok = await askConfirm("Hapus " + sel.length + " file?",
+    "<p>Dari <b>" + esc(rp.owner + "/" + rp.repo) + "</b>:</p><p style='word-break:break-all'>" +
+    sel.slice(0, 8).map(esc).join("<br>") + (sel.length > 8 ? "<br>… +" + (sel.length - 8) + " lagi" : "") + "</p>");
+  if(ok) deletePaths(sel, "Hapus " + sel.length + " file via gitUploader");
+});
+$("btnDelAll").addEventListener("click", async () => {
+  clearLog("log2");
+  const rp = parseRepo();
+  if(!rp || !token()) return log2("❌ Pilih repo & isi token dulu.", "err");
+  if(!repoFiles.length) return log2("❌ Muat isi repo dulu (atau repo memang sudah kosong).", "err");
+  if(repoTrunc) return log2("❌ Daftar file terpotong oleh GitHub — repo terlalu besar untuk dikosongkan dari sini.", "err");
+  const ok = await askConfirm("Hapus SELURUH isi repo?",
+    "<p><b>" + repoFiles.length + " file</b> di <b>" + esc(rp.owner + "/" + rp.repo) + "</b> akan dihapus dalam 1 commit. Riwayat git tetap ada.</p>", rp.repo);
+  if(ok) deletePaths(repoFiles.map(f => f.path), "Kosongkan repo (" + repoFiles.length + " file) via gitUploader");
+});
+
+["branch","repo"].forEach(id => $(id).addEventListener("input", () => { repoFiles = []; renderRepoFiles(); }));
+
+function history_(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); }catch(e){ return []; } }
+function renderHistory(){ $("msgHist").innerHTML = history_().map(m => '<option value="' + esc(m) + '">').join(""); }
+function addHistory(m){
+  if(!m) return;
+  try{ localStorage.setItem(HIST_KEY, JSON.stringify([m, ...history_().filter(x => x !== m)].slice(0, 10))); }catch(e){}
+  renderHistory();
+}
+
+loadSettings();
+renderHistory();
+stripInfo();
+</script>
+</body>
+</html>

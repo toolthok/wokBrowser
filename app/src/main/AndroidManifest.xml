@@ -32,5 +32,19 @@
                 <data android:mimeType="application/javascript" />
             </intent-filter>
         </activity>
+        <!-- gitUploader: ikon dan task sendiri, terpisah dari editor -->
+        <activity
+            android:name=".GitUploaderActivity"
+            android:exported="true"
+            android:label="gitUploader"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.koenink.htmlviewer.gituploader"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
