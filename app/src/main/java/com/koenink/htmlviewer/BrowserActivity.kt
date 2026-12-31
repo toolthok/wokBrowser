@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Message
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -16,32 +17,25 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 
 /** Browser sederhana. Sengaja tanpa jembatan JavaScript: halaman web tidak bisa menyentuh file. */
 class BrowserActivity : Activity() {
 
-    private lateinit var web: WebView
+    private lateinit var web: WebView   // tab yang sedang tampil
+    private val tabs = mutableListOf<WebView>()
+    private lateinit var strip: LinearLayout
+    private lateinit var holder: FrameLayout
+    private val home = "https://www.google.com"
     private lateinit var address: EditText
     private var chooser: ValueCallback<Array<Uri>>? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val d = resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()
-
-        web = WebView(this)
-        web.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            allowFileAccess = false
-            allowContentAccess = false
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            builtInZoomControls = true
-            displayZoomControls = false
-        }
 
         address = EditText(this).apply {
             hint = "Ketik URL atau kata pencarian"
@@ -74,7 +68,106 @@ class BrowserActivity : Activity() {
             addView(button("\u21BB") { web.reload() })
         }
 
-        web.webViewClient = object : WebViewClient() {
+        strip = LinearLayout(this)
+        holder = FrameLayout(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            addView(HorizontalScrollView(this@BrowserActivity).apply { addView(strip) })
+            addView(bar)
+            addView(holder, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        setContentView(root)
+
+        val prefs = getSharedPreferences("browser", MODE_PRIVATE)
+        val saved = prefs.getString("tabs", null)?.split("\n")?.filter { it.isNotBlank() }
+            ?: listOf(prefs.getString("url", null) ?: home)
+        val last = prefs.getInt("current", 0)
+        saved.forEach { addTab(it) }
+        if (tabs.isEmpty()) addTab(home)
+        select(last.coerceIn(0, tabs.size - 1))
+    }
+
+    private fun addTab(url: String?): WebView {
+        val w = newWeb()
+        tabs.add(w)
+        if (url != null) {
+            w.tag = url
+            w.loadUrl(url)
+        }
+        select(tabs.size - 1)
+        return w
+    }
+
+    private fun select(index: Int) {
+        web = tabs[index]
+        holder.removeAllViews()
+        holder.addView(web)
+        address.clearFocus()
+        address.setText(web.tag as? String ?: "")
+        renderTabs()
+        save()
+    }
+
+    private fun closeTab(index: Int) {
+        if (index !in tabs.indices) return
+        val old = tabs.removeAt(index)
+        holder.removeView(old)
+        old.destroy()
+        if (tabs.isEmpty()) {
+            addTab(home)
+            return
+        }
+        val now = tabs.indexOf(web)
+        select(if (now >= 0) now else index.coerceAtMost(tabs.size - 1))
+    }
+
+    private fun save() {
+        getSharedPreferences("browser", MODE_PRIVATE).edit()
+            .putString("tabs", tabs.mapNotNull { it.tag as? String }.joinToString("\n"))
+            .putInt("current", tabs.indexOf(web))
+            .apply()
+    }
+
+    private fun renderTabs() {
+        strip.removeAllViews()
+        fun chip(label: String, action: () -> Unit) =
+            Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+                text = label
+                isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
+                setOnClickListener { action() }
+                strip.addView(this)
+            }
+        tabs.forEachIndexed { i, w ->
+            val name = w.title?.takeIf { it.isNotBlank() } ?: "Tab baru"
+            val active = w === web
+            val tab = chip(name.take(18)) { select(i) }
+            tab.alpha = if (active) 1f else 0.55f
+            if (active) chip("\u2715") { closeTab(i) }
+        }
+        chip("\uFF0B") {
+            addTab(home)
+            address.requestFocus()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun newWeb(): WebView {
+        val w = WebView(this)
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            builtInZoomControls = true
+            displayZoomControls = false
+            setSupportMultipleWindows(true)
+        }
+        w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val u = request?.url ?: return false
                 if (u.scheme == "http" || u.scheme == "https") return false
@@ -83,12 +176,30 @@ class BrowserActivity : Activity() {
             }
 
             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                if (url == null || !url.startsWith("http")) return
-                if (!address.hasFocus()) address.setText(url)
-                getSharedPreferences("browser", MODE_PRIVATE).edit().putString("url", url).apply()
+                if (view == null || url == null || !url.startsWith("http")) return
+                view.tag = url
+                if (view === web && !address.hasFocus()) address.setText(url)
+                if (view in tabs) save()
             }
         }
-        web.webChromeClient = object : WebChromeClient() {
+        w.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                renderTabs()
+            }
+
+            // Link target=_blank / window.open dibuka di tab baru.
+            override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message?): Boolean {
+                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                if (!isUserGesture) return false
+                transport.webView = addTab(null)
+                resultMsg.sendToTarget()
+                return true
+            }
+
+            override fun onCloseWindow(window: WebView?) {
+                closeTab(tabs.indexOf(window))
+            }
+
             override fun onShowFileChooser(
                 webView: WebView?,
                 callback: ValueCallback<Array<Uri>>?,
@@ -111,17 +222,8 @@ class BrowserActivity : Activity() {
             }
         }
         // Unduhan diserahkan ke browser HP.
-        web.setDownloadListener { url, _, _, _, _ -> external(Uri.parse(url)) }
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            addView(bar)
-            addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        }
-        setContentView(root)
-
-        open(getSharedPreferences("browser", MODE_PRIVATE).getString("url", null) ?: "https://www.google.com")
+        w.setDownloadListener { url, _, _, _, _ -> external(Uri.parse(url)) }
+        return w
     }
 
     private fun open(input: String) {
@@ -137,7 +239,9 @@ class BrowserActivity : Activity() {
         address.clearFocus()
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(address.windowToken, 0)
         address.setText(url)
+        web.tag = url
         web.loadUrl(url)
+        save()
     }
 
     private fun external(uri: Uri) {
