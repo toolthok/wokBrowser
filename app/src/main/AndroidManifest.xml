@@ -5,6 +5,7 @@
 
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_launcher"
         android:label="HTML Editor"
         android:theme="@style/AppTheme">
@@ -46,5 +47,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".BrowserActivity"
+            android:exported="false"
+            android:label="Web"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.koenink.htmlviewer.browser"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

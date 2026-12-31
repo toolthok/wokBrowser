@@ -127,6 +127,7 @@ class MainActivity : Activity() {
             setPadding(px(4), 0, px(4), 0)
             addView(barButton("Buka") { pickFiles() })
             addView(barButton("Simpan") { callEditor("App.requestSave(false);") })
+            addView(barButton("Web") { startActivity(Intent(this, BrowserActivity::class.java)) })
             addView(barButton("\u22EE") { showMenu(it) })
             addView(spacer)
             addView(btnEdit)
