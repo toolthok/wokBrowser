@@ -66,6 +66,7 @@ class BrowserActivity : Activity() {
             addView(button("\u25B6") { if (web.canGoForward()) web.goForward() })
             addView(address, LinearLayout.LayoutParams(0, px(52), 1f))
             addView(button("\u21BB") { web.reload() })
+            addView(button("</>") { inspect() })
         }
 
         strip = LinearLayout(this)
@@ -224,6 +225,23 @@ class BrowserActivity : Activity() {
         // Unduhan diserahkan ke browser HP.
         w.setDownloadListener { url, _, _, _, _ -> external(Uri.parse(url)) }
         return w
+    }
+
+    /** Inspect element: pasang/lepas Eruda (assets/eruda.min.js) di halaman tab aktif. */
+    private fun inspect() {
+        val target = web
+        target.evaluateJavascript(
+            "(function(){if(window.__wokInspect){window.eruda.destroy();window.__wokInspect=false;return true}return false})()"
+        ) { removed ->
+            if (removed == "true") return@evaluateJavascript
+            val lib = assets.open("eruda.min.js").bufferedReader().use { it.readText() }
+            // define/module disembunyikan supaya Eruda selalu terpasang di window.
+            target.evaluateJavascript(
+                "(function(){var define,module,exports;\n" + lib +
+                    "\n}).call(window);eruda.init();eruda.show('elements');window.__wokInspect=true;",
+                null
+            )
+        }
     }
 
     private fun open(input: String) {
